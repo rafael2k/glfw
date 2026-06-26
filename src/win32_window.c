@@ -710,12 +710,15 @@ static LRESULT CALLBACK windowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
             const int action = (HIWORD(lParam) & KF_UP) ? GLFW_RELEASE : GLFW_PRESS;
             const int mods = getKeyMods();
 
-            scancode = (HIWORD(lParam) & (KF_EXTENDED | 0xff));
-            if (!scancode)
+            if (HIWORD(lParam) & 0xff)
+                scancode = (HIWORD(lParam) & (KF_EXTENDED | 0xff));
+            else
             {
-                // NOTE: Some synthetic key messages have a scancode of zero
-                // HACK: Map the virtual key back to a usable scancode
+                // NOTE: Key messages from Clipboard History have a scancode of zero
+                // NOTE: Media keys can have a scancode of zero with the extended bit set
+                // HACK: Map the virtual key to a scancode, preserving the extended bit
                 scancode = MapVirtualKeyW((UINT) wParam, MAPVK_VK_TO_VSC);
+                scancode |= (HIWORD(lParam) & KF_EXTENDED);
             }
 
             // HACK: Alt+PrtSc has a different scancode than just PrtSc
